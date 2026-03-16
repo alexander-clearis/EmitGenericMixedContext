@@ -26,7 +26,7 @@ stateTypeBuilder.CreateType();
 
 
 // Emit the following class 
-// public class TestStateMachine : State<StringValue>
+// public class TestStateMachine : StateMachine<TestState>
 // {
 // 
 // }
@@ -39,5 +39,4 @@ stateMachineType.SetParent(filledGenericStateType);
 
 stateMachineType.CreateType();
 
-//
 persistedAssemblyBuilder.Save("TestAssembly.dll");

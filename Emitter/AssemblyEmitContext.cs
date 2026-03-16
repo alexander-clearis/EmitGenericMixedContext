@@ -28,32 +28,40 @@ public class AssemblyEmitContext : IDisposable
     {
         if (type is null)
             throw new ArgumentNullException(nameof(type));
-        //If type is typebuilder whe cannot load of from MLC, because the type is not yet created.
+
+        // If type is TypeBuilder we cannot load it from MLC, because the type is not yet created.
         if (type is TypeBuilder)
             return type;
-        //Check if assembly is loaded in MLC, else load the assembly. 
-        if (!context.GetAssemblies().Any(x => x.FullName == type.Assembly.FullName))
-            //try load assembly by name then load by file
+
+        var assemblyName = type.Assembly.FullName;
+        var mlcAssembly = context.GetAssemblies().FirstOrDefault(x => x.FullName == assemblyName);
+
+        if (mlcAssembly is null)
+        {
             try
             {
-                var assembly = context.LoadFromAssemblyName(type.Assembly.GetName());
-                return assembly.GetType(type.FullName);
+                mlcAssembly = context.LoadFromAssemblyName(type.Assembly.GetName());
             }
-            catch (Exception ex)
+            catch
             {
-                context.LoadFromAssemblyPath(type.Assembly.Location);
+                mlcAssembly = context.LoadFromAssemblyPath(type.Assembly.Location);
             }
+        }
 
-        return GetTypeFromMlcAssembly(type);
+        return (mlcAssembly?.GetType(type.FullName!) ?? throw new InvalidOperationException($"Type {type.FullName} not found in MLC assembly {mlcAssembly?.FullName}"))!;
     }
 
-    private Type? GetTypeFromMlcAssembly(Type type)
+    private void Dispose(bool disposing)
     {
-        return context.GetAssemblies().First(x => x.FullName == type.Assembly.FullName).GetType(type.FullName);
+        if (disposing)
+        {
+            context.Dispose();
+        }
     }
 
     public void Dispose()
     {
-        context.Dispose();
+        Dispose(true);
+        GC.SuppressFinalize(this);
     }
 }
